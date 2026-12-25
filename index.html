@@ -18,14 +18,13 @@
       font-size: 13pt;
       line-height: 1.45;
     }
-    body, h1, p {
+    body, h1 {
       font-family: "Local Times New Roman", "Times New Roman", serif;
       font-weight: 400;
       font-style: normal;
       font-synthesis: none;
     }
     h1 { margin: 0; font-size: 14pt; font-weight: normal; }
-    p { margin: 1em 0; }
     #gull {
       position: fixed;
       top: 0;
@@ -40,7 +39,6 @@
 <body>
   <main>
     <h1>Anna-Luisa</h1>
-    <p>hello</p>
   </main>
   <canvas id="gull" width="48" height="36" hidden aria-hidden="true"></canvas>
   <script>
@@ -88,15 +86,26 @@
     }
     const cycle = [0,0,1,2,3,4,4,3,2,1];
     let tick = 0, timer;
+    // Mirror and tilt around the outer edge of the beak.
+    const tipX = 36, tipY = 11;
+    gull.style.transformOrigin = tipX + 'px ' + tipY + 'px';
+    let facing = -1, pivot;
     function stop() {
+      pivot = undefined;
       clearInterval(timer);
       gull.hidden = true;
       root.classList.remove('flying');
     }
     document.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return stop();
-      gull.style.transform = 'translate(' + (Math.round(event.clientX)-35) +
-        'px,' + (Math.round(event.clientY)-11) + 'px)';
+      const {clientX: x, clientY: y} = event;
+      // Ignore tiny horizontal tremors during vertical motion.
+      if (pivot === undefined || (x - pivot) * facing > 0) pivot = x;
+      if (Math.abs(x - pivot) >= 2) {
+        facing = -facing;
+        pivot = x;
+      }
+      gull.style.transform = `translate(${x-tipX}px, ${y-tipY}px) scaleX(${facing}) rotate(-18deg)`;
       if (!gull.hidden) return;
       draw(1);
       if (!reduced.matches) {
