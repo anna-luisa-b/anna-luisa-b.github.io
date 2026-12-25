@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anna-Luisa</title>
+  <style>
+    @font-face {
+      font-family: "Local Times New Roman";
+      src: local("Times New Roman"), local("TimesNewRomanPSMT");
+      font-weight: 400;
+      font-style: normal;
+    }
+    body {
+      margin: clamp(24px, 5vw, 72px);
+      background: #fff9eb;
+      color: #000080;
+      font-size: 13pt;
+      line-height: 1.45;
+    }
+    body, h1, p {
+      font-family: "Local Times New Roman", "Times New Roman", serif;
+      font-weight: 400;
+      font-style: normal;
+      font-synthesis: none;
+    }
+    h1 { margin: 0; font-size: 14pt; font-weight: normal; }
+    p { margin: 1em 0; }
+    #gull {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      image-rendering: pixelated;
+      z-index: 99;
+    }
+    html.flying, html.flying * { cursor: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Anna-Luisa</h1>
+    <p>hello</p>
+  </main>
+  <canvas id="gull" width="48" height="36" hidden aria-hidden="true"></canvas>
+  <script>
+    const gull = document.querySelector('#gull');
+    const ctx = gull.getContext('2d');
+    const root = document.documentElement;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    // Wing rows run from shoulder to tip, with dark outer feathers.
+    const feathers = [
+      [4, 4, 3, 2, 2, 1, 1, 1, 1, 0, 0],
+      [5, 4, 4, 3, 3, 2, 2, 2, 2, 1, 1],
+      [5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4],
+      [5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10],
+      [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14]
+    ];
+    const grey = '#bdcfd5', ink = '#080909';
+    function block(x, y, w, h, color = grey) {
+      ctx.fillStyle = color;
+      ctx.fillRect(2*x, 2*y, 2*w, 2*h);
+    }
+    function draw(frame) {
+      ctx.clearRect(0, 0, 48, 36);
+      const wing = feathers[frame];
+      for (let i = 0; i < wing.length; i++) {
+        const height = i < 7 ? 3 : i < 9 ? 2 : 1;
+        block(11-i, wing[i], 1, height);
+        if (i >= 6) block(11-i, wing[i]+height-1, 1, 1, ink);
+        if (i < 9) {
+          const y = 6 + Math.round((wing[i] - 5) * .7 + i * .5);
+          block(14+i, y, 1, 2);
+          if (i >= 4) block(14+i, y+1, 1, 1, ink);
+        }
+      }
+      block(14, 3, 2, 1);
+      block(13, 4, 4, 3);
+      block(15, 4, 1, 1, ink);
+      block(16, 5, 2, 1, '#ffcb00');
+      block(10, 5, 4, 4);
+      block(10, 6, 6, 2);
+      block(4, 7, 11, 1);
+      block(5, 8, 9, 1);
+      block(9, 9, 4, 1);
+      block(4, 7, 2, 1, ink);
+      block(5, 8, 2, 1, ink);
+    }
+    const cycle = [0,0,1,2,3,4,4,3,2,1];
+    let tick = 0, timer;
+    function stop() {
+      clearInterval(timer);
+      gull.hidden = true;
+      root.classList.remove('flying');
+    }
+    document.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return stop();
+      gull.style.transform = 'translate(' + (Math.round(event.clientX)-35) +
+        'px,' + (Math.round(event.clientY)-11) + 'px)';
+      if (!gull.hidden) return;
+      draw(1);
+      if (!reduced.matches) {
+        timer = setInterval(() => draw(cycle[tick++ % cycle.length]), 88);
+      }
+      gull.hidden = false;
+      root.classList.add('flying');
+    });
+    root.addEventListener('pointerleave', stop);
+    window.addEventListener('blur', stop);
+    reduced.addEventListener('change', stop);
+  </script>
+</body>
+</html>
